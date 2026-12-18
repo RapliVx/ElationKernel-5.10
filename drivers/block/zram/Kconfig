@@ -30,7 +30,7 @@ config ZRAM_WRITEBACK
 
 choice
 	prompt "Default zram compressor"
-	default ZRAM_DEF_COMP_ZSTDN_O if CRYPTO_ZSTDN
+	default ZRAM_DEF_COMP_ZSTDN if CRYPTO_ZSTDN
 	default ZRAM_DEF_COMP_LZORLE
 	depends on ZRAM
 
@@ -62,16 +62,11 @@ config ZRAM_DEF_COMP_ZSTDN
 	bool "zstdn"
 	depends on CRYPTO_ZSTDN
 
-config ZRAM_DEF_COMP_ZSTDN_O
-	bool "zstdn_o"
-	depends on CRYPTO_ZSTDN
-
 endchoice
 
 config ZRAM_DEF_COMP
 	string "Default zram compressor"
 	depends on ZRAM
-	default "zstdn_o" if ZRAM_DEF_COMP_ZSTDN_O
 	default "zstdn" if ZRAM_DEF_COMP_ZSTDN
 	default "zstd" if ZRAM_DEF_COMP_ZSTD
 	default "lz4" if ZRAM_DEF_COMP_LZ4
@@ -92,33 +87,3 @@ config ZRAM_MEMORY_TRACKING
 	  /sys/kernel/debug/zram/zramX/block_state.
 
 	  See Documentation/admin-guide/blockdev/zram.rst for more information.
-
-config HYBRIDSWAP
-	bool "Enable Universal Hybridswap for Android GKI"
-	depends on MEMCG && ZRAM && ANDROID_VENDOR_HOOKS
-	select ANDROID_VENDOR_OEM_DATA
-	default n
-	help
-	  Universal Hybridswap tiered memory management and swap subsystem
-	  for Android Generic Kernel Image (GKI). Manages DRAM, ZRAM, and
-	  backing storage using standard Android vendor hooks and cgroup
-	  accounting across any supported GKI platform.
-
-config HYBRIDSWAP_SWAPD
-	bool "Enable hybridswap swapd thread to reclaim anon pages in background"
-	default y
-	depends on HYBRIDSWAP
-	help
-	  swapd is a kernel thread that reclaims anonymous pages in the
-	  background. When the use of swap pages reaches the watermark
-	  and the refault of anonymous pages is high, the content of
-	  zram will be swapped to backing storage.
-
-config HYBRIDSWAP_CORE
-	bool "Hybridswap container device support"
-	depends on HYBRIDSWAP
-	default y
-	help
-	  Say Y here if you want to use the hybridswap
-	  as the backend device in ZRAM.
-	  This module is part of the ZRAM driver.
