@@ -24,6 +24,8 @@
 #include "../../io_uring/io-wq.h"
 #include "../smpboot.h"
 
+#include <linux/sched/bore.h>
+
 #include "pelt.h"
 #include "smp.h"
 
@@ -893,6 +895,10 @@ static void set_load_weight(struct task_struct *p)
 		lw.weight = scale_load(WEIGHT_IDLEPRIO);
 		lw.inv_weight = WMULT_IDLEPRIO;
 	} else {
+#ifdef CONFIG_SCHED_BORE
+		if (p->sched_class == &fair_sched_class && likely(sched_bore))
+			prio = effective_prio_bore(p);
+#endif /* CONFIG_SCHED_BORE */
 		lw.weight = scale_load(sched_prio_to_weight[prio]);
 		lw.inv_weight = sched_prio_to_wmult[prio];
 	}
@@ -3611,6 +3617,11 @@ void wake_up_new_task(struct task_struct *p)
 	update_rq_clock(rq);
 	post_init_entity_util_avg(p);
 	trace_android_rvh_new_task_stats(p);
+
+#ifdef CONFIG_SCHED_BORE
+	if (p->sched_class == &fair_sched_class)
+		update_burst_score(&p->se);
+#endif /* CONFIG_SCHED_BORE */
 
 	activate_task(rq, p, ENQUEUE_NOCLOCK);
 	trace_sched_wakeup_new(p);
@@ -6828,6 +6839,10 @@ void __init init_idle(struct task_struct *idle, int cpu)
 
 	__sched_fork(0, idle);
 
+#ifdef CONFIG_SCHED_BORE
+	reset_task_bore(idle);
+#endif /* CONFIG_SCHED_BORE */
+
 	raw_spin_lock_irqsave(&idle->pi_lock, flags);
 	raw_spin_lock(&rq->lock);
 
@@ -7490,6 +7505,10 @@ void __init sched_init(void)
 #ifdef CONFIG_SMP
 	BUG_ON(&dl_sched_class + 1 != &stop_sched_class);
 #endif
+
+#ifdef CONFIG_SCHED_BORE
+	sched_bore_init();
+#endif /* CONFIG_SCHED_BORE */
 
 	wait_bit_init();
 

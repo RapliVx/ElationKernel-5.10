@@ -35,6 +35,9 @@
 #include <linux/kcsan.h>
 #include <linux/android_vendor.h>
 #include <linux/android_kabi.h>
+#ifdef CONFIG_SCHED_BORE
+#include <linux/spinlock_types.h>
+#endif
 
 /* task_struct member predeclarations (sorted alphabetically): */
 struct audit_context;
@@ -457,6 +460,16 @@ struct sched_statistics {
 #endif
 };
 
+#ifdef CONFIG_SCHED_BORE
+struct sched_burst_cache {
+	u64				timestamp;
+	u16				count;
+	u8				score;
+	u8				pad;
+	spinlock_t			lock;
+};
+#endif /* CONFIG_SCHED_BORE */
+
 struct sched_entity {
 	/* For load-balancing: */
 	struct load_weight		load;
@@ -494,10 +507,30 @@ struct sched_entity {
 	struct sched_avg		avg;
 #endif
 
+#ifdef CONFIG_SCHED_BORE
+	ANDROID_KABI_USE(1, u64 burst_time);
+	ANDROID_KABI_USE(2, struct {
+		u8			prev_burst_penalty;
+		u8			curr_burst_penalty;
+		u8			burst_penalty;
+		u8			burst_score;
+	});
+#if !defined(CONFIG_DEBUG_SPINLOCK) && !defined(CONFIG_DEBUG_LOCK_ALLOC)
+	_ANDROID_KABI_REPLACE(
+		_ANDROID_KABI_RESERVE(3);
+		_ANDROID_KABI_RESERVE(4),
+		struct sched_burst_cache child_burst);
+#else
+	ANDROID_KABI_RESERVE(3);
+	ANDROID_KABI_RESERVE(4);
+	struct sched_burst_cache	child_burst;
+#endif
+#else
 	ANDROID_KABI_RESERVE(1);
 	ANDROID_KABI_RESERVE(2);
 	ANDROID_KABI_RESERVE(3);
 	ANDROID_KABI_RESERVE(4);
+#endif /* CONFIG_SCHED_BORE */
 };
 
 struct sched_rt_entity {
@@ -1391,8 +1424,21 @@ struct task_struct {
 		unsigned	user_dumpable:1;
 		});
 
+#ifdef CONFIG_SCHED_BORE
+#if !defined(CONFIG_DEBUG_SPINLOCK) && !defined(CONFIG_DEBUG_LOCK_ALLOC)
+	_ANDROID_KABI_REPLACE(
+		_ANDROID_KABI_RESERVE(3);
+		_ANDROID_KABI_RESERVE(4),
+		struct sched_burst_cache group_burst);
+#else
 	ANDROID_KABI_RESERVE(3);
 	ANDROID_KABI_RESERVE(4);
+	struct sched_burst_cache	group_burst;
+#endif
+#else
+	ANDROID_KABI_RESERVE(3);
+	ANDROID_KABI_RESERVE(4);
+#endif /* CONFIG_SCHED_BORE */
 	ANDROID_KABI_RESERVE(5);
 
 #ifdef CONFIG_SYSVIPC
